@@ -58,10 +58,13 @@ export const apiService = {
   // Disaster Events
   getEvents: () => api.get('/events'),
   createEvent: (data) => api.post('/events', data),
+  updateEvent: (id, data) => api.put(`/events/${id}`, data),
 
   // Resources
   getResources: () => api.get('/resources'),
   createResource: (data) => api.post('/resources', data),
+  updateResource: (id, data) => api.put(`/resources/${id}`, data),
+  deleteResource: (id) => api.delete(`/resources/${id}`),
 
   // Resource Requests
   getResourceRequests: () => api.get('/resource-requests'),

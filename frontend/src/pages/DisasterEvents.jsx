@@ -10,6 +10,8 @@ const DisasterEvents = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
 
   const fetchEvents = async () => {
     try {
@@ -27,6 +29,17 @@ const DisasterEvents = () => {
   const handleCreateSuccess = () => {
     setShowCreateModal(false);
     fetchEvents();
+  };
+
+  const handleEditSuccess = () => {
+    setShowEditModal(false);
+    setEditingEvent(null);
+    fetchEvents();
+  };
+
+  const handleEdit = (event) => {
+    setEditingEvent(event);
+    setShowEditModal(true);
   };
 
   useEffect(() => {
@@ -88,6 +101,24 @@ const DisasterEvents = () => {
         />
       </Modal>
 
+      <Modal
+        isOpen={showEditModal}
+        onClose={() => {
+          setShowEditModal(false);
+          setEditingEvent(null);
+        }}
+        title="Edit Disaster Event"
+      >
+        <EventForm
+          initialData={editingEvent}
+          onSuccess={handleEditSuccess}
+          onCancel={() => {
+            setShowEditModal(false);
+            setEditingEvent(null);
+          }}
+        />
+      </Modal>
+
       <div className="bg-white shadow-md rounded-lg overflow-hidden">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
@@ -109,6 +140,12 @@ const DisasterEvents = () => {
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Start Time
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                End Time
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
               </th>
             </tr>
           </thead>
@@ -139,6 +176,18 @@ const DisasterEvents = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   {new Date(event.start_time).toLocaleDateString()}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {event.end_time ? new Date(event.end_time).toLocaleDateString() : 
+                   (event.status === 'closed' || event.status === 'recovery' ? 'N/A' : 'Ongoing')}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <button
+                    onClick={() => handleEdit(event)}
+                    className="text-blue-600 hover:text-blue-900 font-medium"
+                  >
+                    Edit
+                  </button>
                 </td>
               </tr>
             ))}

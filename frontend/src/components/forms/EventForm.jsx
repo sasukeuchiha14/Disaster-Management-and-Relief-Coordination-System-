@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api';
 import LoadingSpinner from '../LoadingSpinner';
 
-const EventForm = ({ onSuccess, onCancel }) => {
+const EventForm = ({ onSuccess, onCancel, initialData = null }) => {
   const [formData, setFormData] = useState({
     name: '',
     event_type: 'earthquake',
@@ -16,10 +16,31 @@ const EventForm = ({ onSuccess, onCancel }) => {
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [customEventType, setCustomEventType] = useState('');
 
   useEffect(() => {
     fetchLocations();
-  }, []);
+    if (initialData) {
+      // Check if event_type is a custom type (not in predefined list)
+      const predefinedTypes = ['earthquake', 'flood', 'hurricane', 'fire', 'pandemic'];
+      const isCustomType = initialData.event_type && !predefinedTypes.includes(initialData.event_type);
+      
+      setFormData({
+        name: initialData.name || '',
+        event_type: isCustomType ? 'other' : (initialData.event_type || 'earthquake'),
+        status: initialData.status || 'active',
+        start_time: initialData.start_time ? new Date(initialData.start_time).toISOString().slice(0, 16) : '',
+        end_time: initialData.end_time ? new Date(initialData.end_time).toISOString().slice(0, 16) : '',
+        location_id: initialData.location_id || '',
+        severity_level: initialData.severity_level || 'medium',
+        description: initialData.description || '',
+      });
+      
+      if (isCustomType) {
+        setCustomEventType(initialData.event_type);
+      }
+    }
+  }, [initialData]);
 
   const fetchLocations = async () => {
     try {
@@ -32,7 +53,14 @@ const EventForm = ({ onSuccess, onCancel }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Auto-set end_time when status changes to 'closed' and end_time is empty
+    if (name === 'status' && value === 'closed' && !formData.end_time) {
+      const now = new Date().toISOString().slice(0, 16);
+      setFormData(prev => ({ ...prev, [name]: value, end_time: now }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -41,10 +69,26 @@ const EventForm = ({ onSuccess, onCancel }) => {
     setError(null);
 
     try {
-      await apiService.createEvent(formData);
+      // Use custom event type if "other" is selected
+      const submitData = {
+        ...formData,
+        event_type: formData.event_type === 'other' ? customEventType : formData.event_type,
+        // Convert empty end_time to null to avoid invalid date format errors
+        end_time: formData.end_time || null,
+        // Convert empty location_id to null
+        location_id: formData.location_id || null
+      };
+      
+      if (initialData) {
+        // Update existing event
+        await apiService.updateEvent(initialData.event_id, submitData);
+      } else {
+        // Create new event
+        await apiService.createEvent(submitData);
+      }
       onSuccess();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create event');
+      setError(err.response?.data?.message || `Failed to ${initialData ? 'update' : 'create'} event`);
     } finally {
       setLoading(false);
     }
@@ -111,6 +155,23 @@ const EventForm = ({ onSuccess, onCancel }) => {
           </select>
         </div>
       </div>
+
+      {/* Custom Event Type Input - shown when "Other" is selected */}
+      {formData.event_type === 'other' && (
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Custom Event Type *
+          </label>
+          <input
+            type="text"
+            value={customEventType}
+            onChange={(e) => setCustomEventType(e.target.value)}
+            required
+            placeholder="Enter custom event type"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-4">
         <div>
@@ -206,7 +267,7 @@ const EventForm = ({ onSuccess, onCancel }) => {
           disabled={loading}
           className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
         >
-          {loading ? <LoadingSpinner size="small" /> : 'Create Event'}
+          {loading ? <LoadingSpinner size="small" /> : initialData ? 'Update Event' : 'Create Event'}
         </button>
       </div>
     </form>

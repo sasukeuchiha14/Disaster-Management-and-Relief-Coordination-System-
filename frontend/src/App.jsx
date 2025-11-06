@@ -28,6 +28,10 @@ const App = () => {
             endpoint="getResources"
             title="Resources"
             FormComponent={ResourceForm}
+            enableEdit={true}
+            enableDelete={true}
+            deleteEndpoint="deleteResource"
+            idField="resource_id"
             columns={[
               { key: 'resource_id', label: 'ID' },
               { key: 'name', label: 'Name' },

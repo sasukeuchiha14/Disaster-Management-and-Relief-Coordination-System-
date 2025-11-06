@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api';
 import LoadingSpinner from '../LoadingSpinner';
 
-const ResourceForm = ({ onSuccess, onCancel }) => {
+const ResourceForm = ({ onSuccess, onCancel, initialData = null }) => {
   const [formData, setFormData] = useState({
     name: '',
     resource_type: 'food',
@@ -17,7 +17,17 @@ const ResourceForm = ({ onSuccess, onCancel }) => {
 
   useEffect(() => {
     fetchLocations();
-  }, []);
+    if (initialData) {
+      setFormData({
+        name: initialData.name || '',
+        resource_type: initialData.resource_type || 'food',
+        location_id: initialData.location_id || '',
+        quantity: initialData.quantity || '',
+        unit: initialData.unit || '',
+        expiry_date: initialData.expiry_date ? initialData.expiry_date.split('T')[0] : '',
+      });
+    }
+  }, [initialData]);
 
   const fetchLocations = async () => {
     try {
@@ -39,10 +49,23 @@ const ResourceForm = ({ onSuccess, onCancel }) => {
     setError(null);
 
     try {
-      await apiService.createResource(formData);
+      // Convert empty values to null
+      const submitData = {
+        ...formData,
+        location_id: formData.location_id || null,
+        expiry_date: formData.expiry_date || null
+      };
+      
+      if (initialData) {
+        // Update existing resource
+        await apiService.updateResource(initialData.resource_id, submitData);
+      } else {
+        // Create new resource
+        await apiService.createResource(submitData);
+      }
       onSuccess();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create resource');
+      setError(err.response?.data?.message || `Failed to ${initialData ? 'update' : 'create'} resource`);
     } finally {
       setLoading(false);
     }
@@ -170,7 +193,7 @@ const ResourceForm = ({ onSuccess, onCancel }) => {
           disabled={loading}
           className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
         >
-          {loading ? <LoadingSpinner size="small" /> : 'Create Resource'}
+          {loading ? <LoadingSpinner size="small" /> : initialData ? 'Update Resource' : 'Create Resource'}
         </button>
       </div>
     </form>

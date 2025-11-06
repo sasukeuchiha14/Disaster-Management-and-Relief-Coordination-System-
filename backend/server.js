@@ -258,6 +258,35 @@ app.post('/api/events', async (req, res) => {
     }
 });
 
+app.put('/api/events/:id', async (req, res) => {
+    let connection;
+    try {
+        const { id } = req.params;
+        const { name, event_type, status, start_time, end_time, location_id, severity_level, description } = req.body;
+        connection = await pool.getConnection();
+        
+        // Auto-set end_time to current timestamp if status is being changed to 'closed' and end_time is not provided
+        let finalEndTime = end_time;
+        if (status === 'closed' && !end_time) {
+            finalEndTime = new Date().toISOString().slice(0, 19).replace('T', ' ');
+        }
+        
+        const [result] = await connection.query(
+            'UPDATE DISASTER_EVENT SET name = ?, event_type = ?, status = ?, start_time = ?, end_time = ?, location_id = ?, severity_level = ?, description = ? WHERE event_id = ?',
+            [name, event_type, status, start_time, finalEndTime, location_id || null, severity_level, description, id]
+        );
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ success: false, message: 'Event not found' });
+        }
+        res.json({ success: true, data: { event_id: id } });
+    } catch (error) {
+        console.error('Database Error:', error.message);
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        if (connection) connection.release();
+    }
+});
+
 // Resources endpoints
 app.get('/api/resources', async (req, res) => {
     let connection;
@@ -288,6 +317,46 @@ app.post('/api/resources', async (req, res) => {
             [name, resource_type, location_id || null, quantity, unit, expiry_date || null]
         );
         res.json({ success: true, data: { resource_id: result.insertId } });
+    } catch (error) {
+        console.error('Database Error:', error.message);
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        if (connection) connection.release();
+    }
+});
+
+app.put('/api/resources/:id', async (req, res) => {
+    let connection;
+    try {
+        const { id } = req.params;
+        const { name, resource_type, location_id, quantity, unit, expiry_date } = req.body;
+        connection = await pool.getConnection();
+        const [result] = await connection.query(
+            'UPDATE RESOURCE SET name = ?, resource_type = ?, location_id = ?, quantity = ?, unit = ?, expiry_date = ? WHERE resource_id = ?',
+            [name, resource_type, location_id || null, quantity, unit, expiry_date || null, id]
+        );
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ success: false, message: 'Resource not found' });
+        }
+        res.json({ success: true, message: 'Resource updated successfully' });
+    } catch (error) {
+        console.error('Database Error:', error.message);
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        if (connection) connection.release();
+    }
+});
+
+app.delete('/api/resources/:id', async (req, res) => {
+    let connection;
+    try {
+        const { id } = req.params;
+        connection = await pool.getConnection();
+        const [result] = await connection.query('DELETE FROM RESOURCE WHERE resource_id = ?', [id]);
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ success: false, message: 'Resource not found' });
+        }
+        res.json({ success: true, message: 'Resource deleted successfully' });
     } catch (error) {
         console.error('Database Error:', error.message);
         res.status(500).json({ success: false, message: error.message });
