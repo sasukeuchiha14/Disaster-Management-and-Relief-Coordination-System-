@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api';
 import LoadingSpinner from '../LoadingSpinner';
 
-const ResourceRequestForm = ({ onSuccess, onCancel }) => {
+const ResourceRequestForm = ({ onSuccess, onCancel, initialData }) => {
   const [formData, setFormData] = useState({
-    event_id: '',
-    requested_by: '',
-    resource_type: 'food',
-    quantity_needed: '',
-    priority: 'medium',
+    event_id: initialData?.event_id || '',
+    requested_by: initialData?.requested_by || '',
+    resource_type: initialData?.resource_type || 'food',
+    quantity_needed: initialData?.quantity_needed || '',
+    priority: initialData?.priority || 'medium',
+    status: initialData?.status || 'pending',
   });
   const [events, setEvents] = useState([]);
   const [users, setUsers] = useState([]);
@@ -43,10 +44,14 @@ const ResourceRequestForm = ({ onSuccess, onCancel }) => {
     setError(null);
 
     try {
-      await apiService.createResourceRequest(formData);
+      if (initialData) {
+        await apiService.updateResourceRequest(initialData.request_id, formData);
+      } else {
+        await apiService.createResourceRequest(formData);
+      }
       onSuccess();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create request');
+      setError(err.response?.data?.message || `Failed to ${initialData ? 'update' : 'create'} request`);
     } finally {
       setLoading(false);
     }
@@ -156,6 +161,26 @@ const ResourceRequestForm = ({ onSuccess, onCancel }) => {
         </select>
       </div>
 
+      {initialData && (
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Status *
+          </label>
+          <select
+            name="status"
+            value={formData.status}
+            onChange={handleChange}
+            required
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+          >
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="fulfilled">Fulfilled</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+      )}
+
       <div className="flex justify-end space-x-3 pt-4">
         <button
           type="button"
@@ -169,7 +194,7 @@ const ResourceRequestForm = ({ onSuccess, onCancel }) => {
           disabled={loading}
           className="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
         >
-          {loading ? <LoadingSpinner size="small" /> : 'Create Request'}
+          {loading ? <LoadingSpinner size="small" /> : (initialData ? 'Update Request' : 'Create Request')}
         </button>
       </div>
     </form>

@@ -12,6 +12,7 @@ import UserForm from './components/forms/UserForm';
 import DonationForm from './components/forms/DonationForm';
 import LocationForm from './components/forms/LocationForm';
 import PersonForm from './components/forms/PersonForm';
+import ActivityLogForm from './components/forms/ActivityLogForm';
 
 const App = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -49,6 +50,8 @@ const App = () => {
             endpoint="getResourceRequests"
             title="Resource Requests"
             FormComponent={ResourceRequestForm}
+            enableEdit={true}
+            idField="request_id"
             columns={[
               { key: 'request_id', label: 'ID' },
               { key: 'event_name', label: 'Event' },
@@ -178,17 +181,48 @@ const App = () => {
           <GenericDataTable
             endpoint="getActivityLogs"
             title="Activity Logs"
+            FormComponent={ActivityLogForm}
+            enableEdit={true}
+            idField="log_id"
             columns={[
               { key: 'log_id', label: 'ID', wrap: false, width: 'w-12' },
               { key: 'event_name', label: 'Event', wrap: false, width: 'w-20' },
               { key: 'person_name', label: 'Person', wrap: false, width: 'w-20' },
-              { key: 'activity_type', label: 'Type', wrap: false, width: 'w-20' },
-              { key: 'description', label: 'Description', width: 'w-96' }, // Larger width for descriptions
-              { key: 'priority', label: 'Priority', wrap: false, width: 'w-20' },
-              { key: 'status', label: 'Status', wrap: false, width: 'w-24' },
+              { key: 'activity_type', label: 'Type', wrap: false, width: 'w-20', render: (value) => (
+                <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
+                  value === 'alert' ? 'bg-red-100 text-red-800' :
+                  value === 'report' ? 'bg-blue-100 text-blue-800' :
+                  value === 'assignment' ? 'bg-purple-100 text-purple-800' :
+                  value === 'communication' ? 'bg-green-100 text-green-800' :
+                  value === 'transport' ? 'bg-yellow-100 text-yellow-800' :
+                  'bg-gray-100 text-gray-800'
+                }`}>
+                  {value}
+                </span>
+              )},
+              { key: 'description', label: 'Description', width: 'w-96' },
+              { key: 'priority', label: 'Priority', wrap: false, width: 'w-20', render: (value) => (
+                <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
+                  value === 'critical' ? 'bg-red-100 text-red-800' :
+                  value === 'high' ? 'bg-orange-100 text-orange-800' :
+                  value === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                  'bg-green-100 text-green-800'
+                }`}>
+                  {value}
+                </span>
+              )},
+              { key: 'status', label: 'Status', wrap: false, width: 'w-24', render: (value) => (
+                <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
+                  value === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                  value === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                  value === 'completed' ? 'bg-green-100 text-green-800' :
+                  'bg-gray-100 text-gray-800'
+                }`}>
+                  {value.replace('_', ' ')}
+                </span>
+              )},
               { key: 'timestamp', label: 'Timestamp', wrap: false, width: 'w-36', render: (value) => new Date(value).toLocaleString() },
             ]}
-            createButton={false}
           />
         );
       case 'legacy':

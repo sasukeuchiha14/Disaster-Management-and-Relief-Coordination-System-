@@ -29,11 +29,6 @@ const LegacyFunctions = () => {
       title: 'Run Procedure: AllocateResourceRequest',
       description: 'Execute stored procedure to allocate resource request ID 6',
     },
-    {
-      id: 'runTrigger2',
-      title: 'Run Trigger: Insert Activity Log',
-      description: 'Insert new activity log to trigger automatic event status update',
-    },
   ];
 
   const executeLegacyAction = async (action) => {

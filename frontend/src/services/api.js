@@ -69,6 +69,7 @@ export const apiService = {
   // Resource Requests
   getResourceRequests: () => api.get('/resource-requests'),
   createResourceRequest: (data) => api.post('/resource-requests', data),
+  updateResourceRequest: (id, data) => api.put(`/resource-requests/${id}`, data),
 
   // Donations
   getDonations: () => api.get('/donations'),
@@ -83,6 +84,8 @@ export const apiService = {
 
   // Activity Logs
   getActivityLogs: () => api.get('/activity-logs'),
+  createActivityLog: (data) => api.post('/activity-logs', data),
+  updateActivityLog: (id, data) => api.put(`/activity-logs/${id}`, data),
 
   // Legacy API endpoint
   legacyAction: (action) => api.post('/', { action }),

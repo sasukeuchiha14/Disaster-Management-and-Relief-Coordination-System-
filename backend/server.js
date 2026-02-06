@@ -404,6 +404,28 @@ app.post('/api/resource-requests', async (req, res) => {
     }
 });
 
+app.put('/api/resource-requests/:id', async (req, res) => {
+    let connection;
+    try {
+        const { id } = req.params;
+        const { event_id, requested_by, resource_type, quantity_needed, priority, status } = req.body;
+        connection = await pool.getConnection();
+        const [result] = await connection.query(
+            'UPDATE RESOURCE_REQUEST SET event_id = ?, requested_by = ?, resource_type = ?, quantity_needed = ?, priority = ?, status = ? WHERE request_id = ?',
+            [event_id, requested_by, resource_type, quantity_needed, priority, status, id]
+        );
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ success: false, message: 'Resource request not found' });
+        }
+        res.json({ success: true, data: { request_id: id } });
+    } catch (error) {
+        console.error('Database Error:', error.message);
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        if (connection) connection.release();
+    }
+});
+
 // Donations endpoints
 app.get('/api/donations', async (req, res) => {
     let connection;
@@ -570,6 +592,46 @@ app.get('/api/activity-logs', async (req, res) => {
     }
 });
 
+app.post('/api/activity-logs', async (req, res) => {
+    let connection;
+    try {
+        const { event_id, person_id, activity_type, description, priority, status } = req.body;
+        connection = await pool.getConnection();
+        const [result] = await connection.query(
+            'INSERT INTO ACTIVITY_LOG (event_id, person_id, activity_type, description, priority, status) VALUES (?, ?, ?, ?, ?, ?)',
+            [event_id, person_id, activity_type, description, priority || 'medium', status || 'pending']
+        );
+        res.json({ success: true, data: { log_id: result.insertId } });
+    } catch (error) {
+        console.error('Database Error:', error.message);
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        if (connection) connection.release();
+    }
+});
+
+app.put('/api/activity-logs/:id', async (req, res) => {
+    let connection;
+    try {
+        const { id } = req.params;
+        const { event_id, person_id, activity_type, description, priority, status } = req.body;
+        connection = await pool.getConnection();
+        const [result] = await connection.query(
+            'UPDATE ACTIVITY_LOG SET event_id = ?, person_id = ?, activity_type = ?, description = ?, priority = ?, status = ? WHERE log_id = ?',
+            [event_id, person_id, activity_type, description, priority, status, id]
+        );
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ success: false, message: 'Activity log not found' });
+        }
+        res.json({ success: true, data: { log_id: id } });
+    } catch (error) {
+        console.error('Database Error:', error.message);
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        if (connection) connection.release();
+    }
+});
+
 // Dashboard statistics endpoint
 app.get('/api/dashboard/stats', async (req, res) => {
     let connection;
@@ -639,16 +701,6 @@ app.post('/api', async (req, res) => {
                 
                 // The procedure returns a result set with a single message column 'Result'
                 res.json({ success: true, data: { message: procedure2Result[0][0].Result } });
-                break;
-
-            case 'runTrigger2':
-                // Action that fires the Trigger: INSERT INTO ACTIVITY_LOG (Transactional)
-                await connection.beginTransaction();
-                const insertQuery = "INSERT INTO ACTIVITY_LOG (event_id, person_id, activity_type, description, priority, status) VALUES (?, ?, 'alert', 'New critical alert issued for Earthquake event.', 'critical', 'pending');";
-                // Using sample IDs that exist in your data file
-                await connection.execute(insertQuery, [3, 2]); 
-                await connection.commit();
-                res.json({ success: true, message: 'New alert log inserted, and trigger executed.' });
                 break;
 
             default:
