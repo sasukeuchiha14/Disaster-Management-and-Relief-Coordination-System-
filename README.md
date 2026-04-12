@@ -1,6 +1,13 @@
+## Recent Updates: OOAD Design Patterns Integration
+- **MVC Architecture:** Refactored into Java Spring Boot.
+- **Repository Pattern:** Database operations isolated into DatabaseFacade.
+- **Factory Method Pattern:** Standardized API JSON responses via ResponseFactory.
+- **Singleton Protocol:** Core injection logic handled via Spring beans.
+- **SRP & Dependency Inversion:** Controllers no longer manage JDBC logic directly.
+
 # Disaster Management and Relief Coordination System
 
-A full-stack web application for managing disaster events, resources, donations, and volunteer coordination — built with **React**, **Node.js (Express 5)**, and **MySQL**.
+A full-stack web application for managing disaster events, resources, donations, and volunteer coordination — built with **React**, **Java (Spring Boot)**, and **MySQL**.
 
 ![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)
 
@@ -61,9 +68,9 @@ A full-stack web application for managing disaster events, resources, donations,
 | Layer        | Technology                                          |
 |--------------|-----------------------------------------------------|
 | **Frontend** | React 18, React Router 6, Vite, Tailwind CSS, Axios |
-| **Backend**  | Node.js, Express 5, MySQL2 (promise API)             |
+| **Backend**  | Java 17, Spring Boot 3.2.x, JDBC Template           |
 | **Database** | MySQL — stored procedures, functions, triggers       |
-| **Tooling**  | ESLint, PostCSS, Autoprefixer, Nodemon               |
+| **Tooling**  | Maven, ESLint, PostCSS, Autoprefixer               |
 
 ---
 
@@ -71,9 +78,19 @@ A full-stack web application for managing disaster events, resources, donations,
 
 ```
 ├── backend/
-│   ├── server.js              # Express API server (all routes)
-│   ├── package.json
-│   └── .env                   # Environment configuration
+│   ├── pom.xml                # Maven configuration
+│   └── src/
+│       └── main/
+│           ├── java/com/disaster/
+│           │   ├── DisasterManagementApplication.java
+│           │   ├── common/
+│           │   │   └── ResponseFactory.java   # Factory Pattern for standardized responses
+│           │   ├── controller/
+│           │   │   └── ApiController.java     # REST Controller mapping routes
+│           │   └── repository/
+│           │       └── DatabaseFacade.java    # Facade/Repository pattern for DB logic
+│           └── resources/
+│               └── application.properties # Spring configuration & env variables
 ├── frontend/
 │   ├── src/
 │   │   ├── App.jsx            # Root component with tab-based routing
@@ -107,10 +124,8 @@ A full-stack web application for managing disaster events, resources, donations,
 │   ├── vite.config.js
 │   ├── tailwind.config.js
 │   └── postcss.config.js
-├── setup.sql                   # Database schema, FKs, functions, procedures, triggers
-├── add data.sql                # Sample seed data
-├── fixes.sql                   # Patch fixes for stored procedures
-├── tests.sql                   # SQL test queries
+├── 01-schema.sql               # Database schema, FKs, functions, procedures, triggers
+├── 02-data.sql                 # Sample seed data
 ├── CRUD_GUIDE.md               # CRUD operations documentation
 ├── PROCEDURES_AND_TRIGGERS_DOCUMENTATION.md
 ├── disaster_response_er_diagram.svg
@@ -122,7 +137,9 @@ A full-stack web application for managing disaster events, resources, donations,
 
 ## Prerequisites
 
-- **Node.js** v16+ 
+- **Java JDK** 17+ 
+- **Maven** 3.8+
+- **Node.js** v16+ (for frontend)
 - **MySQL Server** 8.0+
 - **Git**
 
@@ -142,33 +159,29 @@ cd Disaster-Management-and-Relief-Coordination-System-
 Open a MySQL client and execute the scripts **in order**:
 
 ```sql
-SOURCE setup.sql;      -- creates schema, tables, FKs, functions, procedures, triggers
-SOURCE add data.sql;   -- inserts sample data
-SOURCE fixes.sql;      -- applies any patch fixes (optional)
+SOURCE 01-schema.sql;      -- creates schema (ooad_mini_project), tables, FKs, functions, procedures, triggers
+SOURCE 02-data.sql;        -- inserts sample data
 ```
 
 ### 3. Start the Backend
 
 ```bash
 cd backend
-npm install
 ```
 
-Create or update the `.env` file:
+Update the `application.properties` file located at `src/main/resources/application.properties` with your database credentials:
 
-```env
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=your_mysql_password_here
-DB_NAME=dbms_mini_project
-PORT=3000
-CORS_ORIGIN=http://localhost:5173
+```properties
+spring.datasource.url=jdbc:mysql://${DB_HOST:localhost}:3306/${DB_NAME:ooad_mini_project}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+spring.datasource.username=${DB_USER:root}
+spring.datasource.password=${DB_PASSWORD:your_mysql_password_here}
+server.port=${PORT:3000}
+cors.origin=${CORS_ORIGIN:http://localhost:5173}
 ```
 
+Run the application:
 ```bash
-npm run dev        # development (auto-reload with Nodemon)
-# or
-npm start          # production
+mvn spring-boot:run
 ```
 
 Backend runs at **http://localhost:3000**.
@@ -304,12 +317,14 @@ The ER diagram is available as `disaster_response_er_diagram.svg` in the project
 
 ## Environment Variables
 
+These variables map to `application.properties`:
+
 | Variable      | Default                    | Description                 |
 |---------------|----------------------------|-----------------------------|
 | `DB_HOST`     | `localhost`                | MySQL host                  |
 | `DB_USER`     | `root`                     | MySQL user                  |
-| `DB_PASSWORD` | —                          | MySQL password (**required**)|
-| `DB_NAME`     | `dbms_mini_project`        | Database name               |
+| `DB_PASSWORD` | `mysql`                    | MySQL password (**required**)|
+| `DB_NAME`     | `ooad_mini_project`        | Database name               |
 | `PORT`        | `3000`                     | Backend server port         |
 | `CORS_ORIGIN` | `http://localhost:5173`    | Allowed CORS origin         |
 
@@ -326,4 +341,5 @@ The ER diagram is available as `disaster_response_er_diagram.svg` in the project
 
 This project is licensed under the [MIT License](LICENSE).
 
+Copyright © 2026 Hardik Garg
 Copyright © 2025 Kartik Mavinkatta

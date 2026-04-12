@@ -1,29 +1,33 @@
 package com.disaster.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import com.disaster.common.ResponseFactory;
+import com.disaster.repository.DatabaseFacade;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+// Model-View-Controller (MVC) Pattern: This acts as the Controller handling API routes.
 @RestController
 @RequestMapping("/api")
 @CrossOrigin(origins = "${cors.origin:http://localhost:5173}", allowCredentials = "true")
 public class ApiController {
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+    // Principle: Dependency Injection (Constructor Injection over Field Injection)
+    private final DatabaseFacade databaseFacade;
+
+    public ApiController(DatabaseFacade databaseFacade) {
+        this.databaseFacade = databaseFacade;
+    }
 
     @GetMapping("/health")
     public ResponseEntity<Map<String, Object>> healthCheck() {
         Map<String, Object> response = new HashMap<>();
-        response.put("success", true);
         response.put("message", "Java Server is running");
         response.put("timestamp", java.time.Instant.now().toString());
-        return ResponseEntity.ok(response);
+        return ResponseFactory.success(response);
     }
 
     // --- Agencies ---
@@ -366,13 +370,12 @@ public class ApiController {
     // --- Dashboard Stats ---
     @GetMapping("/dashboard/stats")
     public ResponseEntity<Map<String, Object>> getDashboardStats() {
-        Map<String, Object> response = new HashMap<>();
         try {
-            Long totalPeople = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM PERSON", Long.class);
-            Long totalEvents = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM DISASTER_EVENT", Long.class);
-            Long activeEvents = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM DISASTER_EVENT WHERE status = 'active'", Long.class);
-            Long totalResources = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM RESOURCE", Long.class);
-            Long pendingRequests = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM RESOURCE_REQUEST WHERE status = 'pending'", Long.class);
+            Long totalPeople = databaseFacade.queryForObject("SELECT COUNT(*) FROM PERSON", Long.class);
+            Long totalEvents = databaseFacade.queryForObject("SELECT COUNT(*) FROM DISASTER_EVENT", Long.class);
+            Long activeEvents = databaseFacade.queryForObject("SELECT COUNT(*) FROM DISASTER_EVENT WHERE status = 'active'", Long.class);
+            Long totalResources = databaseFacade.queryForObject("SELECT COUNT(*) FROM RESOURCE", Long.class);
+            Long pendingRequests = databaseFacade.queryForObject("SELECT COUNT(*) FROM RESOURCE_REQUEST WHERE status = 'pending'", Long.class);
 
             Map<String, Object> stats = new HashMap<>();
             stats.put("totalPeople", totalPeople);
@@ -381,50 +384,31 @@ public class ApiController {
             stats.put("totalResources", totalResources);
             stats.put("pendingRequests", pendingRequests);
 
-            response.put("success", true);
-            response.put("data", stats);
-            return ResponseEntity.ok(response);
+            return ResponseFactory.success(stats);
         } catch (Exception e) {
             e.printStackTrace();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return ResponseEntity.internalServerError().body(response);
+            return ResponseFactory.error(e.getMessage());
         }
     }
 
-    // Generic DB Helpers
+    // Generic DB Helpers (Facade interaction)
     private ResponseEntity<Map<String, Object>> executeQuery(String sql, Object... params) {
-        Map<String, Object> response = new HashMap<>();
         try {
-            List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, params);
-            response.put("success", true);
-            response.put("data", rows);
-            return ResponseEntity.ok(response);
+            List<Map<String, Object>> rows = databaseFacade.query(sql, params);
+            return ResponseFactory.success(rows);
         } catch (Exception e) {
             e.printStackTrace();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return ResponseEntity.internalServerError().body(response);
+            return ResponseFactory.error(e.getMessage());
         }
     }
 
     private ResponseEntity<Map<String, Object>> executeUpdate(String sql, Object... params) {
-        Map<String, Object> response = new HashMap<>();
         try {
-            int result = jdbcTemplate.update(sql, params);
-            response.put("success", true);
-            Map<String, Object> data = new HashMap<>();
-            data.put("affectedRows", result);
-            response.put("data", data);
-            if (result == 0) {
-                response.put("message", "No rows affected, possibly invalid ID");
-            }
-            return ResponseEntity.ok(response);
+            int result = databaseFacade.update(sql, params);
+            return ResponseFactory.success(result);
         } catch (Exception e) {
             e.printStackTrace();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return ResponseEntity.internalServerError().body(response);
+            return ResponseFactory.error(e.getMessage());
         }
     }
 }
