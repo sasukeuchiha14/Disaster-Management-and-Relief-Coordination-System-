@@ -3,7 +3,6 @@ import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import DisasterEvents from './pages/DisasterEvents';
-import LegacyFunctions from './pages/LegacyFunctions';
 import GenericDataTable from './components/GenericDataTable';
 import ResourceForm from './components/forms/ResourceForm';
 import ResourceRequestForm from './components/forms/ResourceRequestForm';
@@ -183,6 +182,8 @@ const App = () => {
             title="Activity Logs"
             FormComponent={ActivityLogForm}
             enableEdit={true}
+            enableDelete={true}
+            deleteEndpoint="deleteActivityLog"
             idField="log_id"
             columns={[
               { key: 'log_id', label: 'ID', wrap: false, width: 'w-12' },
@@ -218,15 +219,13 @@ const App = () => {
                   value === 'completed' ? 'bg-green-100 text-green-800' :
                   'bg-gray-100 text-gray-800'
                 }`}>
-                  {value.replace('_', ' ')}
+                  {value ? value.replace('_', ' ') : 'N/A'}
                 </span>
               )},
-              { key: 'timestamp', label: 'Timestamp', wrap: false, width: 'w-36', render: (value) => new Date(value).toLocaleString() },
+              { key: 'timestamp', label: 'Timestamp', wrap: false, width: 'w-36', render: (value) => value ? new Date(value).toLocaleString() : 'N/A' },
             ]}
           />
         );
-      case 'legacy':
-        return <LegacyFunctions />;
       default:
         return <Dashboard />;
     }

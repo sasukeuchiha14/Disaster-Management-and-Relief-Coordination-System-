@@ -86,6 +86,7 @@ export const apiService = {
   getActivityLogs: () => api.get('/activity-logs'),
   createActivityLog: (data) => api.post('/activity-logs', data),
   updateActivityLog: (id, data) => api.put(`/activity-logs/${id}`, data),
+  deleteActivityLog: (id) => api.delete(`/activity-logs/${id}`),
 
   // Legacy API endpoint
   legacyAction: (action) => api.post('/', { action }),
