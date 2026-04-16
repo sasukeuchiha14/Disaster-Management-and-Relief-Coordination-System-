@@ -11,8 +11,7 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
     { id: 'agencies', label: 'Agencies', icon: '🏢' },
     { id: 'users', label: 'Users', icon: '👤' },
     { id: 'locations', label: 'Locations', icon: '📍' },
-    { id: 'activity', label: 'Activity Logs', icon: '📝' },
-    { id: 'legacy', label: 'Legacy Functions', icon: '⚙️' },
+    { id: 'activity', label: 'Activity Logs', icon: '📝' }
   ];
 
   return (

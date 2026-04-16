@@ -246,40 +246,38 @@ public class ApiController {
     // --- Resource Requests ---
     @GetMapping("/resource-requests")
     public ResponseEntity<Map<String, Object>> getResourceRequests() {
-        String sql = "SELECT req.*, e.name as event_name, l.name as location_name " +
-                     "FROM RESOURCE_REQUEST req " +
-                     "LEFT JOIN DISASTER_EVENT e ON req.event_id = e.event_id " +
-                     "LEFT JOIN LOCATION l ON req.location_id = l.location_id " +
-                     "ORDER BY req.request_date DESC";
-        return executeQuery(sql);
-    }
-
-    @PostMapping("/resource-requests")
-    public ResponseEntity<Map<String, Object>> createResourceRequest(@RequestBody Map<String, Object> body) {
-        String sql = "INSERT INTO RESOURCE_REQUEST (event_id, location_id, requested_by_agency_id, resource_type, quantity, urgency, status) VALUES (?, ?, ?, ?, ?, ?, ?)";
-        return executeUpdate(sql, 
-            body.get("event_id"), 
-            body.get("location_id"), 
-            body.get("requested_by_agency_id"), 
-            body.get("resource_type"), 
-            body.get("quantity"), 
-            body.get("urgency"), 
-            body.get("status")
-        );
-    }
-
-    @PutMapping("/resource-requests/{id}")
-    public ResponseEntity<Map<String, Object>> updateResourceRequest(@PathVariable("id") Long id, @RequestBody Map<String, Object> body) {
-        String sql = "UPDATE RESOURCE_REQUEST SET event_id = ?, location_id = ?, requested_by_agency_id = ?, resource_type = ?, quantity = ?, urgency = ?, status = ? WHERE request_id = ?";
-        return executeUpdate(sql, 
-            body.get("event_id"), 
-            body.get("location_id"), 
-            body.get("requested_by_agency_id"), 
-            body.get("resource_type"), 
-            body.get("quantity"), 
-            body.get("urgency"), 
-            body.get("status"), 
-            id
+          String sql = "SELECT req.*, e.name as event_name, u.name as requested_by_name " +
+                       "FROM RESOURCE_REQUEST req " +
+                       "LEFT JOIN DISASTER_EVENT e ON req.event_id = e.event_id " +
+                       "LEFT JOIN USER u ON req.requested_by = u.user_id " +
+                       "ORDER BY req.request_id DESC";
+          return executeQuery(sql);
+      }
+  
+      @PostMapping("/resource-requests")
+      public ResponseEntity<Map<String, Object>> createResourceRequest(@RequestBody Map<String, Object> body) {
+          String sql = "INSERT INTO RESOURCE_REQUEST (event_id, requested_by, resource_type, quantity_needed, priority, status) VALUES (?, ?, ?, ?, ?, ?)";
+          return executeUpdate(sql, 
+              body.get("event_id"), 
+              body.get("requested_by"), 
+              body.get("resource_type"), 
+              body.get("quantity_needed"), 
+              body.get("priority"), 
+              body.get("status")
+          );
+      }
+  
+      @PutMapping("/resource-requests/{id}")
+      public ResponseEntity<Map<String, Object>> updateResourceRequest(@PathVariable("id") Long id, @RequestBody Map<String, Object> body) {
+          String sql = "UPDATE RESOURCE_REQUEST SET event_id = ?, requested_by = ?, resource_type = ?, quantity_needed = ?, priority = ?, status = ? WHERE request_id = ?";
+          return executeUpdate(sql, 
+              body.get("event_id"), 
+              body.get("requested_by"), 
+              body.get("resource_type"), 
+              body.get("quantity_needed"), 
+              body.get("priority"), 
+              body.get("status"),
+              id
         );
     }
 
@@ -291,31 +289,37 @@ public class ApiController {
     // --- Donations ---
     @GetMapping("/donations")
     public ResponseEntity<Map<String, Object>> getDonations() {
-        return executeQuery("SELECT * FROM DONATION ORDER BY donation_date DESC");
-    }
-
-    @PostMapping("/donations")
-    public ResponseEntity<Map<String, Object>> createDonation(@RequestBody Map<String, Object> body) {
-        String sql = "INSERT INTO DONATION (donor_name, type, amount_value, mapped_resource_id, agency_id) VALUES (?, ?, ?, ?, ?)";
-        return executeUpdate(sql, 
-            body.get("donor_name"), 
-            body.get("type"), 
-            body.get("amount_value"), 
-            body.get("mapped_resource_id"), 
-            body.get("agency_id")
-        );
-    }
-
-    @PutMapping("/donations/{id}")
-    public ResponseEntity<Map<String, Object>> updateDonation(@PathVariable("id") Long id, @RequestBody Map<String, Object> body) {
-        String sql = "UPDATE DONATION SET donor_name = ?, type = ?, amount_value = ?, mapped_resource_id = ?, agency_id = ? WHERE donation_id = ?";
-        return executeUpdate(sql, 
-            body.get("donor_name"), 
-            body.get("type"), 
-            body.get("amount_value"), 
-            body.get("mapped_resource_id"), 
-            body.get("agency_id"), 
-            id
+          String sql = "SELECT d.*, e.name as event_name " +
+                       "FROM DONATION d " +
+                       "LEFT JOIN DISASTER_EVENT e ON d.event_id = e.event_id " +
+                       "ORDER BY d.date_received DESC";
+          return executeQuery(sql);
+      }
+  
+      @PostMapping("/donations")
+      public ResponseEntity<Map<String, Object>> createDonation(@RequestBody Map<String, Object> body) {
+          String sql = "INSERT INTO DONATION (donor_name, donation_type, amount, amount_used, event_id, status) VALUES (?, ?, ?, ?, ?, ?)";
+          return executeUpdate(sql, 
+              body.get("donor_name"), 
+              body.get("donation_type"), 
+              body.get("amount"), 
+              body.get("amount_used"), 
+              body.get("event_id"),
+              body.get("status")
+          );
+      }
+  
+      @PutMapping("/donations/{id}")
+      public ResponseEntity<Map<String, Object>> updateDonation(@PathVariable("id") Long id, @RequestBody Map<String, Object> body) {
+          String sql = "UPDATE DONATION SET donor_name = ?, donation_type = ?, amount = ?, amount_used = ?, event_id = ?, status = ? WHERE donation_id = ?";
+          return executeUpdate(sql, 
+              body.get("donor_name"), 
+              body.get("donation_type"), 
+              body.get("amount"), 
+              body.get("amount_used"), 
+              body.get("event_id"),
+              body.get("status"), 
+              id
         );
     }
 
